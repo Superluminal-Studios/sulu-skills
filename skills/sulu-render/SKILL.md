@@ -64,6 +64,14 @@ human asked for them, with the expected count and sizes. A job id or a
 
 ## Workflow
 
+For an existing job, use `render_job_get` with its `job_id`, or
+`render_jobs_list` to find it. If the tool lists `organization_id` as
+optional, omit it to use the approved organization. This also works for
+`render_job_watch` with the last revision. Otherwise use `sulu_context_get`
+for the organization ID.
+
+For a new submission, follow these steps.
+
 1. `sulu_context_get`: confirm the organization and project inside the
    authority; `render_project_ensure` creates a missing project by name.
 2. Inspect the scene through Blender MCP when Blender is open, and save it.

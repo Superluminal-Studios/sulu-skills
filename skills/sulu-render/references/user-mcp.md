@@ -109,6 +109,12 @@ approve. Writes still need an idempotency key. `sulu_context_get` returns the
 authority, including `committed_microusd`. A target outside the authorized
 organization or projects returns `OUTSIDE_AUTHORITY`.
 
+To inspect an existing job on this connection, call `render_job_get` with
+`{"job_id":"my_job"}`. Use `render_jobs_list` with `{}` to find jobs or
+`render_job_watch` with `job_id` and `after_revision` to follow one. These
+three tools default to the approved organization. On a connection without
+an approved organization, supply `organization_id` from `sulu_context_get`.
+
 The server keeps the budget. Committed spend is, for every job started under
 this authority, the larger of its actual cost and its reservation while it is
 unfinished. Before submit, batch submit, duplicate, retry and resume it
