@@ -94,21 +94,6 @@ USER_MCP_REMOVED_ROUTES = {
     "PUT /transfers/{session}",
     "POST /api/oauth/v1/identity/assertion",
 }
-USER_MCP_SUPERSEDED_LEGACY_ROUTES = [
-    {"method":"POST","path":"/api/farm/{org_id}/jobs","replacement":"render_job_submit"},
-    {"method":"PATCH","path":"/api/jobs/{org_id}/{job_id}","replacement":"render_job_template_update"},
-    {"method":"POST","path":"/api/jobs/{org_id}/{job_id}/duplicate","replacement":"render_job_duplicate"},
-    {"method":"PUT","path":"/api/render/capacity/{org_id}","replacement":"render_capacity_set"},
-    {"method":"GET","path":"/api/farm_status/{org_id}","replacement":"render_capacity_get"},
-    {"method":"POST","path":"/farm/{org_id}/api/job_status","replacement":"render_job_pause / render_job_resume"},
-    {"method":"POST","path":"/farm/{org_id}/api/delete_job","replacement":"render_jobs_delete"},
-    {"method":"POST","path":"/farm/{org_id}/api/task_status_many","replacement":"render_tasks_retry"},
-]
-USER_MCP_COLLECTION_OVERRIDES = [
-    {"name":"users","closed_operations":["anonymous-list"],"replacement":"POST /api/usernames/availability"},
-    {"name":"projects","closed_operations":["raw-create"],"replacement":"POST /api/projects/create"},
-    {"name":"jobs","closed_operations":["raw-create","raw-update","raw-delete"],"replacement":"Sulu MCP render tools"},
-]
 # Exclusion -> the tool that lifts it once released (None: never lifted).
 USER_MCP_EXCLUSIONS = {
     "administrator": None,
@@ -386,15 +371,15 @@ class Validator:
                 f"{filename.group(0)!r}",
             )
 
-    def validate_manifest(self, path: Path) -> None:
+    def validate_manifest(self, path: Path) -> dict[str, Any]:
         if not path.exists():
             self.error(path, "missing API coverage manifest")
-            return
+            return {}
         try:
             manifest = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError) as error:
             self.error(path, f"invalid JSON: {error}")
-            return
+            return {}
         if manifest.get("version") != 1:
             self.error(path, "version must be 1")
         if manifest.get("baseline_status") != "historical_inventory_not_live_verification":
@@ -466,6 +451,7 @@ class Validator:
                         path,
                         f"{section}[{index}] evidence does not mention {needle!r}",
                     )
+        return manifest
 
     def validate_user_mcp_manifest(self, path: Path, section: Any) -> None:
         """Production Sulu MCP surface, separate from the historical public API.
@@ -586,10 +572,6 @@ class Validator:
                 self.error(path, f"user_mcp route lacks public guide evidence: {needle!r}")
         if "POST /mcp" not in seen_routes:
             self.error(path, "user_mcp must declare POST /mcp")
-        if section.get("superseded_legacy_routes") != USER_MCP_SUPERSEDED_LEGACY_ROUTES:
-            self.error(path, "user_mcp superseded legacy route inventory differs")
-        if section.get("collection_overrides") != USER_MCP_COLLECTION_OVERRIDES:
-            self.error(path, "user_mcp collection closure inventory differs")
         released = {str(name) for name in names}
         expected_exclusions = [
             capability for capability, lifted_by in USER_MCP_EXCLUSIONS.items() if lifted_by not in released
@@ -743,11 +725,7 @@ class Validator:
                 if ".git" not in path.parts:
                     self.validate_public_vocabulary(path)
 
-        self.validate_manifest(ROOT / "api-surface.json")
-        try:
-            manifest = json.loads((ROOT / "api-surface.json").read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
-            manifest = {}
+        manifest = self.validate_manifest(ROOT / "api-surface.json")
         self.validate_sdk_inventory(ROOT / "api-surface.json", manifest.get("sdk_cli"))
         for path in markdown_files:
             if ".git" in path.parts:

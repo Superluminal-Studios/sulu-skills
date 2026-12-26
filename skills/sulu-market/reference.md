@@ -517,7 +517,7 @@ until regeneration. The subject may also be an org, using an org-scoped credenti
   `repository_credential_required`, `index_unavailable`, `product_not_found`,
   `product_not_extension`, `no_entitlement`, `version_not_found`, `no_installable_file`,
   `incompatible_blender_version`, `incompatible_platform`, `incompatible_python_version`,
-  `not_in_index`, plus preparing and failed sync states. `actions` are human-readable
+  or `not_in_index`. `actions` are human-readable
   remediation steps: relay them, do not invent your own.
 
 ### Blender private asset library
